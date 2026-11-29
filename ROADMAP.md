@@ -51,3 +51,19 @@ Each scaffold case applied the shipped CLI in a new tagless repository and
 passed the generated files to the native manifest planner. See the
 [release setup examples](skills/git-flowkit/references/releases.md#new-repositories-release-please-scaffold)
 for the observed candidates.
+
+## Native semantic-release commit analysis
+
+The [maintainer comparison](tools/compare_semantic_release.mjs) runs the official commit analyzer and the shipped FlowKit CLI against the same seven message sets. It uses a disposable repository and a starting version of 1.2.3. On Windows with Node 24.19.0 and analyzer 13.0.1, a fix, a mixed fix/feature history, a breaking footer, documentation alone and an empty history produced equivalent bump decisions.
+
+Two fixtures show when the advisory preview differs. The default native parser proposed no release for a breaking change written only as `feat!: change cursor format`, while FlowKit proposed major. A native release rule for `docs(api)` proposed patch, while FlowKit's default preview proposed no release. Check the project's configured preset and rules when interpreting its result. The comparison exercises commit analysis only. Branch selection, tags, next-version calculation by semantic-release and publishing require separate evidence.
+
+With Node and npm installed, run the following from the repository root in a POSIX shell. On Windows, pass a fresh temporary directory to the same npm and Node commands. Installation needs registry access. The comparison itself uses local inputs.
+
+```sh
+deps=$(mktemp -d)
+npm install --prefix "$deps" --ignore-scripts --legacy-peer-deps --no-audit --no-fund @semantic-release/commit-analyzer@13.0.1
+node tools/compare_semantic_release.mjs "$deps"
+```
+
+Only the analyzer is needed for these fixtures. See the [plugin's configuration and release rules](https://github.com/semantic-release/commit-analyzer).
