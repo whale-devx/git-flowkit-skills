@@ -159,7 +159,9 @@ def merge_readiness(data: dict[str, Any], required_approvals: int, now: datetime
     now = now or datetime.now(timezone.utc)
     problems = []
     head = data.get("head_sha")
-    if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40,64}", head) or head != data.get("expected_head_sha"):
+    if (not isinstance(head, str) or len(head) not in (40, 64)
+            or not re.fullmatch(r"[0-9a-f]+", head) or not head.strip("0")
+            or head != data.get("expected_head_sha")):
         problems.append("Missing, invalid, or changed HEAD SHA")
     try:
         fetched = datetime.fromisoformat(data["fetched_at"].replace("Z", "+00:00"))

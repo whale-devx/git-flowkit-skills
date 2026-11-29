@@ -14,7 +14,8 @@ Release engines and provider tools have their own permissions and supply-chain r
 ## Offline evidence contract
 
 `merge-check --evidence FILE` accepts this normalized JSON structure. Replace the example
-values with fresh provider results; this sample is deliberately not usable as live proof.
+values with fresh provider results. Supply the full lowercase Git object ID for HEAD
+(40 hex digits for SHA-1 or 64 for SHA-256). An all-zero ID denotes a missing object.
 
 ```json
 {
