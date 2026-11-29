@@ -42,7 +42,8 @@ class RepositoryCase(unittest.TestCase):
 
     def cli(self, *args):
         return subprocess.run([sys.executable, str(SCRIPTS / "flowkit.py"), "--repo", str(self.root), *args],
-                              capture_output=True, text=True, encoding="utf-8", timeout=30)
+                              # Windows can drop empty Git config values in the inherited environment.
+                              env=os.environ.copy(), capture_output=True, text=True, encoding="utf-8", timeout=30)
 
     def test_defaults_validate(self):
         core.validate_schema(self.config, core.load_json(core.ASSETS / "config.schema.json"))
