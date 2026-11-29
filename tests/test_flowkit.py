@@ -151,6 +151,15 @@ class RepositoryCase(unittest.TestCase):
         self.assertEqual([c["impact"] for c in commits], ["patch", "major"])
         self.assertEqual([c["breaking_notes"] for c in commits], [[], [note]])
 
+    def test_release_preview_preserves_notes_with_legacy_log_encoding(self):
+        note = "Renommez la clé du café."
+        path = self.write("message.txt", f"fix: change config\n\nBREAKING CHANGE: {note}\n")
+        core.git(self.root, "commit", "--allow-empty", "-F", str(path))
+        core.git(self.root, "config", "i18n.logOutputEncoding", "ISO-8859-1")
+        preview = self.cli("release-preview", "--current", "1.2.3", "--since", "HEAD~1")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual(json.loads(preview.stdout)["commits"][0]["breaking_notes"], [note])
+
     def test_breaking_note_keeps_colons_without_a_footer_separator(self):
         note = "Use the new endpoint.\nhttps://example.invalid/v2\n  Example: keep this indentation."
         message = f"fix: change endpoint\n\nBREAKING CHANGE: {note}\nSigned-off-by: Example"
