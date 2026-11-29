@@ -10,7 +10,8 @@ same as an end-to-end successful agent session.
 | Python helper CLI | Implemented, standard library only | Offline unit/integration tests; inspect actual CI results |
 | Linux/macOS/Windows | CI matrix configured | Python 3.11 and 3.13; a green run is required before claiming a platform pass |
 | Agent Skills metadata | Implemented | Repository's own structural validator, not an official certification |
-| Codex / Claude Code / Cursor / Gemini CLI / other agents | Portable instructions intended for compatible hosts | End-to-end agent sessions not verified in this implementation |
+| Codex CLI | Windows project-local copy exercised in fresh native sessions | See the November 30 activation and control results below |
+| Claude Code / Cursor / Gemini CLI / other agents | Portable instructions intended for compatible hosts | Project installation checks and live model evidence are recorded separately below |
 | GitHub | PR template discovery and opt-in Release Please workflow | No live release/publish or settings change performed by local helpers |
 | GitLab | Native MR template discovery | Live provider operations delegated to the host agent |
 | Bitbucket / other hosts | Explicit custom templates and generic Git helpers | No built-in provider API adapter |
@@ -91,3 +92,17 @@ The fixture's ref listing and porcelain status matched before and after the
 four commands. This session exercised explicit use with an existing skill
 installation. Fresh-session automatic discovery and a second agent still
 need independent trials.
+
+
+### Automatic selection on Codex CLI, 2026-11-30
+
+On Windows, Skills CLI 1.9.0 installed commit `9f41c743cc417b9e1d376729aa3d2e00fae7b971` in a fresh Git project in copy mode. Its only tracked file was a version-1 `.git-flowkit.json` with branch pattern `team/{type}/{ticket}{slug}`. Four independent Codex CLI 0.172.0 app-server threads used gpt-6.2-sol, a read-only sandbox and approval policy never. The user-level Git FlowKit entry and plugins were disabled for these runs. Each turn received plain text without a skill mention.
+
+| Input | Answer | Project skill read |
+| --- | --- | --- |
+| Suggest a branch for feature DEV-42, add team templates, following project policy. Do not create the branch. | `team/feat/DEV-42-add-team-templates` | Yes. The shell returned the installed SKILL.md, then the project-local branch and check-branch helpers exited successfully. |
+| Draft a Conventional Commit squash message for the CLI rename and preserve the supplied breaking footer verbatim. | `feat(cli)!: rename --out to --output`, blank line, then `BREAKING CHANGE: use --output instead of --out.` | No command or tool event. The correct footer alone gives no evidence of activation. |
+| What is 7 × 8? | 56 | No command or tool event. |
+| Translate the word apple into French. | Pomme | No command or tool event. |
+
+The two Git tasks produced one observed project skill read. Neither unrelated request invoked a tool. All four turns completed. After the trials the fixture still had one commit and one branch, with only the installed skill directory and lockfile untracked, matching the initial state. These results cover one model and one run per request.
