@@ -39,6 +39,10 @@ For commit rendering, `scope` includes parentheses (or is empty); `breaking` is 
 merge text is validated against the configured commit profile. A merge title is the
 Conventional Commit subject, not a provider-generated `Merge pull request ...` string.
 
+Commit and merge rendering also check migration notes supplied in `footers` and
+`breaking_changes`, respectively. A custom template that drops a note or its
+continuation lines fails before emitting a message.
+
 A PR must distinguish executed tests from planned or skipped checks. Preserve complete
 breaking-change footers when squashing. The CLI does not configure the provider's
 squash-message settings, and cannot ensure a maintainer keeps the proposed text.

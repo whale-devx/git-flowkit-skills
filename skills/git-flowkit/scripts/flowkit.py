@@ -11,7 +11,7 @@ from flowkit_core import (ASSETS, CONFIG_NAME, KINDS, FlowkitError, check_branch
                           git, global_path, is_workspace, json_text, load_config, load_json, make_branch,
                           native_templates, read_text, render, repository, scaffold,
                           selected_engine, template_path)
-from flowkit_release import (bootstrap_sha, check_tag, history, merge_readiness, parse_commit, parse_version, release_plan)
+from flowkit_release import (bootstrap_sha, breaking_notes, check_tag, history, merge_readiness, parse_commit, parse_version, release_plan)
 
 
 def parser() -> argparse.ArgumentParser:
@@ -130,9 +130,15 @@ def run(args: argparse.Namespace) -> int:
     elif command == "check-commit":
         result = dict(parse_commit(read_text(args.file) if args.file else args.message, config), valid=True)
     elif command == "render":
-        text = render(read_text(template_path(root, args.kind, layers, args.template)), load_json(args.data))
+        values = load_json(args.data)
+        text = render(read_text(template_path(root, args.kind, layers, args.template)), values)
         if args.kind in ("commit", "merge"):
-            parse_commit(text, config)
+            emitted = parse_commit(text, config)["breaking_notes"]
+            field = "footers" if args.kind == "commit" else "breaking_changes"
+            supplied = values.get(field, "").replace("\r\n", "\n").replace("\r", "\n")
+            for note in breaking_notes(supplied.split("\n")):
+                if not any(actual == note or actual.startswith(note + "\n") for actual in emitted):
+                    raise FlowkitError(f"Rendered {args.kind} omits a supplied migration note from {field}")
         print(text, end="" if text.endswith("\n") else "\n")
         return 0
     elif command == "release-preview":

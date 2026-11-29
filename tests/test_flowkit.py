@@ -185,6 +185,22 @@ class RepositoryCase(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Change\n\nNot run\n")
 
+    def test_custom_templates_preserve_supplied_migration_notes(self):
+        note = "BREAKING CHANGE: remove --out.\nUse --output instead."
+        for kind, field in (("commit", "footers"), ("merge", "breaking_changes")):
+            with self.subTest(kind=kind):
+                data = self.write("data.json", json.dumps({field: note}))
+                for body in ("", "BREAKING CHANGE: remove --out."):
+                    self.write("custom.md", "feat!: rename output\n\n" + body)
+                    failed = self.cli("render", kind, "--data", str(data), "--template", "custom.md")
+                    self.assertNotEqual(failed.returncode, 0)
+                    self.assertEqual(failed.stdout, "")
+                    self.assertIn("migration", failed.stderr)
+                self.write("custom.md", "feat!: rename output\n\n${" + field + "}\n\nRefs #2")
+                good = self.cli("render", kind, "--data", str(data), "--template", "custom.md")
+                self.assertEqual(good.returncode, 0, good.stderr)
+                self.assertIn(note, good.stdout)
+
     def test_template_precedence(self):
         native = self.write(".github/pull_request_template.md", "native")
         global_file = self.write("home/config.json", '{"version":1,"templates":{"pr":"global.md"}}')
