@@ -40,9 +40,10 @@ class RepositoryCase(unittest.TestCase):
         target.write_text(content, encoding="utf-8")
         return target
 
-    def cli(self, *args):
-        return subprocess.run([sys.executable, str(SCRIPTS / "flowkit.py"), "--repo", str(self.root), *args],
-                              capture_output=True, text=True, encoding="utf-8", timeout=30)
+    def cli(self, *args, repo=None):
+        return subprocess.run([sys.executable, str(SCRIPTS / "flowkit.py"), "--repo", str(repo if repo is not None else self.root), *args],
+                              # Windows can drop empty Git config values in the inherited environment.
+                              env=os.environ.copy(), capture_output=True, text=True, encoding="utf-8", timeout=30)
 
     def test_defaults_validate(self):
         core.validate_schema(self.config, core.load_json(core.ASSETS / "config.schema.json"))
@@ -363,8 +364,7 @@ class RepositoryCase(unittest.TestCase):
         with tempfile.TemporaryDirectory() as clone:
             core.git(Path(clone), "clone", "--depth=1", self.root.as_uri(), ".")
             self.assertEqual(core.git(Path(clone), "tag", "--list").stdout, "")
-            result = subprocess.run([sys.executable, str(SCRIPTS / "flowkit.py"), "--repo", clone,
-                                     "release-setup", "--apply"], capture_output=True, text=True)
+            result = self.cli("release-setup", "--apply", repo=clone)
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertIn("Shallow", result.stderr)
             self.assertEqual(core.git(Path(clone), "status", "--porcelain").stdout, "")
