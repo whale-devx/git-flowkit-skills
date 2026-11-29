@@ -36,7 +36,7 @@ def breaking_notes(lines: list[str]) -> list[str]:
 def parse_commit(message: str, config: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(message, str) or not message or "\x00" in message:
         raise FlowkitError("Commit must be a nonempty string without NUL bytes")
-    lines = message.splitlines()
+    lines = message.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     match = HEADER.fullmatch(lines[0])
     if not match:
         raise FlowkitError("Expected type(scope)!: description; scope and ! are optional")
@@ -137,7 +137,7 @@ def history(root: Path, since: str) -> list[dict[str, str]]:
         raise FlowkitError("The release base is not an ancestor of HEAD")
     raw = git(root, "log", "--no-merges", "--reverse", "--format=%H%x00%B%x00", f"{base}..{head}").stdout
     parts = raw.split("\x00")
-    return [{"sha": parts[i].strip(), "message": parts[i + 1].rstrip()} for i in range(0, len(parts) - 1, 2) if parts[i].strip()]
+    return [{"sha": parts[i].strip(), "message": parts[i + 1]} for i in range(0, len(parts) - 1, 2) if parts[i].strip()]
 
 
 def check_tag(root: Path, plan: dict[str, Any]) -> None:
