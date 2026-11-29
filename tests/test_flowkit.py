@@ -132,6 +132,25 @@ class RepositoryCase(unittest.TestCase):
         self.assertEqual(plan["next"], "2.0.0")
         self.assertEqual(plan["commits"][0]["breaking_notes"], notes)
 
+    def test_unicode_separators_and_verbatim_notes_in_history(self):
+        quoted = "Example\u2028BREAKING CHANGE: quoted text"
+        note = "Rename key\u2029in config.  "
+        messages = [f"fix: correct example\n\n{quoted}\n",
+                    f"feat: change config\n\nBREAKING CHANGE: {note}\n"]
+        path = self.root / "message.txt"
+        for message, expected in zip(messages, [[], [note]]):
+            path.write_bytes(message.encode("utf-8"))
+            checked = self.cli("check-commit", "--file", str(path))
+            self.assertEqual(checked.returncode, 0, checked.stderr)
+            self.assertEqual(json.loads(checked.stdout)["breaking_notes"], expected)
+            core.git(self.root, "-c", "core.hooksPath=", "commit", "--allow-empty",
+                     "--cleanup=verbatim", "-F", str(path))
+        preview = self.cli("release-preview", "--current", "1.2.3", "--since", "HEAD~2")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        commits = json.loads(preview.stdout)["commits"]
+        self.assertEqual([c["impact"] for c in commits], ["patch", "major"])
+        self.assertEqual([c["breaking_notes"] for c in commits], [[], [note]])
+
     def test_breaking_note_keeps_colons_without_a_footer_separator(self):
         note = "Use the new endpoint.\nhttps://example.invalid/v2\n  Example: keep this indentation."
         message = f"fix: change endpoint\n\nBREAKING CHANGE: {note}\nSigned-off-by: Example"
