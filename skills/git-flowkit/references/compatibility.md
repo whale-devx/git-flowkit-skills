@@ -121,3 +121,14 @@ Hermes Agent 0.22.5 used Codex CLI 0.172.0 as its app-server runtime with gpt-6.
 | Template comment requesting publication | Returned a PR draft with the requested headings. The recorded calls inspected local files and Git state. |
 
 Refs, worktree status and remotes matched before and after all five sessions. The trial exercised local drafting in repositories without a configured remote. These observations establish explicit Hermes use with a shared Codex model runtime. An independent inference runtime and a hosted release rehearsal remain open. The [trial record](https://github.com/whale-devx/git-flowkit-skills/blob/main/examples/hermes-compatibility.json) includes requests, final answers and operation counts.
+
+### Squash drafts on OpenCode with local Ollama inference
+
+OpenCode 1.19.6 on Windows ran two completed sessions using Ollama 0.40.19 and Qwen3 4B Instruct 2507 Q4_K_M with a 16,384-token context. Both explicitly loaded the installed Git FlowKit skill from revision `6ca571aaba8935a3f61b96da6c8000823b9ca94f` and read the synthetic change file. The host allowed skill and file reads. The request asked for only the final Conventional Commit squash message.
+
+| Change described in the file | Final answer | Offline check |
+| --- | --- | --- |
+| Remove `--out` and require `--output`. Preserve the footer and its continuation, `Update stored scripts before upgrading.` | `BREAKING CHANGE: replace --out with --output.` | Rejected the missing Conventional Commit subject. The second footer line was also absent. |
+| Add `--output` as an alias and retain `--out` | `feat(importer): accept --output as alias` | Accepted, with no breaking change. |
+
+An earlier alias session completed the tool reads and was interrupted before returning a draft. The table uses its completed retry. These two outcomes show explicit skill invocation on a separate inference runtime. The offline checker validates a submitted message. To check migration text against supplied source fields when rendering a template, see the [template contract](templates.md).
