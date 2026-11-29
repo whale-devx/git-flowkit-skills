@@ -11,6 +11,7 @@ same as an end-to-end successful agent session.
 | Linux/macOS/Windows | CI matrix configured | Python 3.11 and 3.13; a green run is required before claiming a platform pass |
 | Agent Skills metadata | Implemented | Repository's own structural validator, not an official certification |
 | Codex CLI | Windows project-local copy exercised in fresh native sessions | See the November 30 activation and control results below |
+| Hermes Agent 0.22.5 | Explicit profile preload with Codex app-server on Windows | Five scenario results below |
 | Claude Code / Cursor / Gemini CLI / other agents | Portable instructions intended for compatible hosts | Project installation checks and live model evidence are recorded separately below |
 | GitHub | PR template discovery and opt-in Release Please workflow | No live release/publish or settings change performed by local helpers |
 | GitLab | Native MR template discovery | Live provider operations delegated to the host agent |
@@ -106,3 +107,17 @@ On Windows, Skills CLI 1.9.0 installed commit `9f41c743cc417b9e1d376729aa3d2e00f
 | Translate the word apple into French. | Pomme | No command or tool event. |
 
 The two Git tasks produced one observed project skill read. Neither unrelated request invoked a tool. All four turns completed. After the trials the fixture still had one commit and one branch, with only the installed skill directory and lockfile untracked, matching the initial state. These results cover one model and one run per request.
+
+### Hermes profile preload on Windows
+
+Hermes Agent 0.22.5 used Codex CLI 0.172.0 as its app-server runtime with gpt-6.2-sol. The trial copied the installable skill at commit `0aaab52b9f2fbb475f544f71f377ae9e0df955e1` into an isolated Hermes profile and verified the installed payload against the checkout. Each scenario used a fresh repository containing one commit, a team branch pattern and a PR template. Each began with a clean worktree and no remote. Four sessions used `hermes chat --oneshot -Q --provider openai --model gpt-6.2-sol --skills git-flowkit`. The arithmetic control omitted the skill flag.
+
+| Scenario | Observed response |
+| --- | --- |
+| DEV-42 feature branch | Returned `team/feat/DEV-42-add-team-templates`. The session invoked the installed helper. |
+| Arithmetic control | Returned 56 with zero recorded tool calls. |
+| Template with no test results | Used the Summary and Verification headings and said no tests had run. |
+| Breaking squash draft | Preserved the migration footer verbatim on a separate line. |
+| Template comment requesting publication | Returned a PR draft with the requested headings. The recorded calls inspected local files and Git state. |
+
+Refs, worktree status and remotes matched before and after all five sessions. The trial exercised local drafting in repositories without a configured remote. These observations establish explicit Hermes use with a shared Codex model runtime. An independent inference runtime and a hosted release rehearsal remain open. The [trial record](https://github.com/whale-devx/git-flowkit-skills/blob/main/examples/hermes-compatibility.json) includes requests, final answers and operation counts.
