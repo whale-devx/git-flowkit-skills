@@ -135,7 +135,7 @@ def history(root: Path, since: str) -> list[dict[str, str]]:
     head = git(root, "rev-parse", "--verify", "HEAD").stdout.strip()
     if git(root, "merge-base", "--is-ancestor", base, head, check=False).returncode:
         raise FlowkitError("The release base is not an ancestor of HEAD")
-    raw = git(root, "log", "--no-merges", "--reverse", "--format=%H%x00%B%x00", f"{base}..{head}").stdout
+    raw = git(root, "log", "--no-merges", "--reverse", "--encoding=UTF-8", "--format=%H%x00%B%x00", f"{base}..{head}").stdout
     parts = raw.split("\x00")
     return [{"sha": parts[i].strip(), "message": parts[i + 1]} for i in range(0, len(parts) - 1, 2) if parts[i].strip()]
 
