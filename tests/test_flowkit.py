@@ -461,6 +461,17 @@ class MergeEvidenceCase(unittest.TestCase):
     def test_ready(self):
         self.assertTrue(release.merge_readiness(self.data, 1, self.now)["ready"])
 
+    def test_merge_evidence_requires_full_non_null_object_id(self):
+        for length in (39, 40, 41, 48, 63, 64, 65):
+            for digit in ("0", "a"):
+                with self.subTest(length=length, digit=digit):
+                    head = digit * length
+                    data = copy.deepcopy(self.data)
+                    data.update(head_sha=head, expected_head_sha=head, reviews_head_sha=head)
+                    data["checks"][0]["head_sha"] = head
+                    self.assertEqual(release.merge_readiness(data, 1, self.now)["ready"],
+                                     digit != "0" and length in (40, 64))
+
     def test_fail_closed_on_unknown_state(self):
         for key in self.data:
             with self.subTest(key=key):
