@@ -13,6 +13,11 @@ release-plz TOML, GoReleaser YAML, and JReleaser config. Multiple detected tools
 an explicit version owner, even when one is intentionally only a packaging tool.
 No detected file means no engine; it does not imply no release automation exists.
 
+Single-package preview and setup defer to the native tooling when a workspace marker is present.
+These markers include a root [Go workspace file](https://go.dev/ref/mod#workspaces) and
+the [uv workspace table](https://docs.astral.sh/uv/concepts/projects/workspaces/) in pyproject.toml.
+Ordinary uv project settings alone permit single-package planning.
+
 The built-in preview rejects recognized monorepos, reverts, shallow Git history, malformed
 commits, an existing local target tag, and continuation/promotion of an existing prerelease.
 It reads non-merge commits after a verified ancestor. Under squash workflows the squash
