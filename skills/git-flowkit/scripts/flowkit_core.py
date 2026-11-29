@@ -258,6 +258,18 @@ def make_branch(root: Path, kind: str, description: str, ticket: str, config: di
     return name
 
 
+def pyproject_tools(root: Path) -> dict[str, Any]:
+    import tomllib
+    try:
+        data = tomllib.loads(read_text(safe_path(root, "pyproject.toml")))
+    except tomllib.TOMLDecodeError as exc:
+        raise FlowkitError(f"Invalid pyproject.toml: {exc}") from exc
+    tools = data.get("tool", {})
+    if not isinstance(tools, dict):
+        raise FlowkitError("pyproject.toml tool must be a table")
+    return tools
+
+
 def detect_engines(root: Path) -> dict[str, list[str]]:
     patterns = {
         "release-please": ["release-please-config.json", ".release-please-manifest.json"],
@@ -279,15 +291,8 @@ def detect_engines(root: Path) -> dict[str, list[str]]:
             raise FlowkitError("package.json and dependency fields must be JSON objects")
         if "release" in data or any("semantic-release" in data.get(key, {}) for key in ("dependencies", "devDependencies")):
             found.setdefault("semantic-release", []).append("package.json")
-    pyproject = root / "pyproject.toml"
-    if pyproject.is_file():
-        import tomllib
-        try:
-            data = tomllib.loads(read_text(safe_path(root, "pyproject.toml")))
-        except tomllib.TOMLDecodeError as exc:
-            raise FlowkitError(f"Invalid pyproject.toml: {exc}") from exc
-        if "semantic_release" in data.get("tool", {}):
-            found["python-semantic-release"] = ["pyproject.toml"]
+    if (root / "pyproject.toml").is_file() and "semantic_release" in pyproject_tools(root):
+        found["python-semantic-release"] = ["pyproject.toml"]
     return found
 
 
@@ -329,11 +334,17 @@ def scaffold(root: Path, files: dict[str, str], apply: bool = False) -> list[dic
 
 def is_workspace(root: Path) -> bool:
     """Conservative signals; package dependency propagation belongs to native engines."""
-    if (root / "pnpm-workspace.yaml").exists() or (root / "lerna.json").exists():
+    if (root / "go.work").is_file() or any((root / name).exists() for name in ("pnpm-workspace.yaml", "lerna.json")):
         return True
     if (root / "package.json").is_file():
         package = load_json(safe_path(root, "package.json"))
         if isinstance(package, dict) and "workspaces" in package:
+            return True
+    if (root / "pyproject.toml").is_file():
+        uv = pyproject_tools(root).get("uv", {})
+        if not isinstance(uv, dict):
+            raise FlowkitError("pyproject.toml tool.uv must be a table")
+        if "workspace" in uv:
             return True
     if (root / "Cargo.toml").is_file():
         import tomllib

@@ -397,6 +397,23 @@ class RepositoryCase(unittest.TestCase):
         self.assertEqual(self.cli("release-setup").returncode, 2)
         self.assertEqual(self.cli("release-preview", "--current", "1.0.0", "--commits", str(self.root / "commits.json")).returncode, 2)
 
+    def test_go_and_uv_workspaces_reject_single_package_release(self):
+        commits = self.write("commits.json", '["fix: restore parser"]')
+        preview = ("release-preview", "--current", "1.0.0", "--commits", str(commits))
+        projects = {"go.work": "go 1.22\nuse (\n ./server\n ./client\n)\n",
+                    "pyproject.toml": '[tool.uv.workspace]\nmembers = ["packages/*"]\n'}
+        for filename, contents in projects.items():
+            with self.subTest(filename=filename):
+                marker = self.write(filename, contents)
+                for args in (preview, ("release-setup", "--apply")):
+                    result = self.cli(*args)
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn("monorepo", result.stderr.lower())
+                self.assertFalse((self.root / "release-please-config.json").exists())
+                marker.unlink()
+        self.write("pyproject.toml", "[tool.uv]\nmanaged = true\n")
+        self.assertEqual(self.cli(*preview).returncode, 0)
+
     def test_cli_smoke(self):
         for args in (("doctor",), ("validate",), ("config",), ("check-commit", "--message", "fix: แก้ไข"), ("branch", "feat", "Add templates")):
             with self.subTest(args=args):
