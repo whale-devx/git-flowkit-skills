@@ -67,3 +67,23 @@ node tools/compare_semantic_release.mjs "$deps"
 ```
 
 Only the analyzer is needed for these fixtures. See the [plugin's configuration and release rules](https://github.com/semantic-release/commit-analyzer).
+
+## Native Changesets workspace versioning
+
+The [workspace comparison](tools/compare_changesets.py) uses Changesets CLI 3.1.0 in three temporary npm workspaces. Each starts with `core@1.0.0` and `reader@1.0.0`, where the reader depends on `core@^1.0.0`. FlowKit's doctor selected Changesets in each workspace and its commit-only preview directed the caller to the native dependency graph.
+
+| Pending changeset | Native version plan | Reader's core range after versioning |
+| --- | --- | --- |
+| None | Empty | `^1.0.0` |
+| Core patch | `core@1.0.1` | `^1.0.0` |
+| Core major | `core@2.0.0` and `reader@1.0.1` | `^2.0.0` |
+
+For each nonempty plan the comparison runs `changeset version`, checks the written package manifests, commits the changes locally, and verifies an empty subsequent status. The fixture generates its npm lockfile offline. This records local planning and file changes on Windows with Node 24.19.0. Fixed groups, linked groups, prerelease channels and registry publication remain separate cases.
+
+Use a fresh temporary npm prefix with Node and Python installed. In PowerShell, pass the same absolute directory to both commands.
+
+```sh
+deps=$(mktemp -d)
+npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund @changesets/cli@3.1.0
+python tools/compare_changesets.py "$deps"
+```
