@@ -16,6 +16,26 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+def check_packed_install(root, run, expected_core, expected_reader):
+    npm = shutil.which("npm") or "npm"
+    with tempfile.TemporaryDirectory() as temp:
+        consumer = Path(temp)
+        write_json(consumer / "package.json", {"name": "fixture-consumer", "private": True})
+        tarballs = []
+        for package in ("core", "reader"):
+            packed = run(npm, "pack", str(root / "packages" / package), "--json",
+                         "--offline", "--ignore-scripts", "--pack-destination", str(consumer))
+            tarballs.append(str(consumer / json.loads(packed)[0]["filename"]))
+        run(npm, "install", "--prefix", str(consumer), "--offline", "--ignore-scripts",
+            "--no-audit", "--no-fund", *tarballs)
+        probe = consumer / "check.cjs"
+        probe.write_text("console.log(JSON.stringify(require('reader')))\n", encoding="utf-8")
+        versions = json.loads(run("node", str(probe)))
+        if versions != {"core": expected_core, "reader": expected_reader}:
+            raise AssertionError(f"Installed reader resolved unexpected package versions: {versions}")
+        return versions
+
+
 def compare_prerelease(cli, root, run, commit):
     changeset = root / ".changeset/core.md"
     state = root / ".changeset/pre.json"
@@ -43,7 +63,8 @@ def compare_prerelease(cli, root, run, commit):
         if changeset.exists() or archived.exists() != (stage == "next") or state.exists() != (stage == "next"):
             raise AssertionError(f"{stage}: unexpected prerelease state or pending changeset")
         commit(f"chore: version {stage} workspace")
-        stages.append({"stage": stage, "releases": planned})
+        installed = check_packed_install(root, run, core, reader)
+        stages.append({"stage": stage, "releases": planned, "installed": installed})
     run(*native, "status", "--output", "after.json")
     if json.loads((root / "after.json").read_bytes())["releases"]:
         raise AssertionError("Release plan still pending after prerelease exit")
@@ -69,6 +90,10 @@ def compare(cli, name, bump=None, expected=None, *, group=None, reader_version="
                 manifest["version"] = reader_version
                 manifest["dependencies"] = {"core": "^1.0.0"}
             write_json(root / "packages" / package / "package.json", manifest)
+            if prerelease:
+                entry = ("module.exports = require('./package.json').version" if package == "core" else
+                         "module.exports = {core: require('core'), reader: require('./package.json').version}")
+                (root / "packages" / package / "index.js").write_text(entry + "\n", encoding="utf-8")
         write_json(root / ".changeset/config.json", {"changelog": False, "baseBranch": "main",
                    "fixed": [["core", "reader"]] if group == "fixed" else [],
                    "linked": [["core", "reader"]] if group == "linked" else [],

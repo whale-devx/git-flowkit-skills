@@ -104,7 +104,7 @@ A sixth fixture enters the `next` channel with both packages at `1.0.0` and a ma
 | Enter `next`, then version | 2.0.0-next.0 | 1.0.1-next.0 | `^2.0.0-next.0` |
 | Exit prerelease mode, then version | 2.0.0 | 1.0.1 | `^2.0.0` |
 
-Changesets 3.1.0 moved the consumed changeset into `.changeset/pre/` during the prerelease. After exit and versioning, both the archived changeset and `.changeset/pre.json` were absent and the subsequent status plan was empty. This fixture covers local file changes only. Registry publication and dist-tags still require a separate rehearsal.
+Changesets 3.1.0 moved the consumed changeset into `.changeset/pre/` during the prerelease. After exit and versioning, both the archived changeset and `.changeset/pre.json` were absent and the subsequent status plan was empty. At both stages the fixture packs core and reader, installs both tarballs offline in a fresh consumer outside the workspace, and loads reader through Node. The versions reported by reader and its imported core match the table. Registry publication and dist-tags still require a separate rehearsal.
 
 Use a fresh temporary npm prefix with Node and Python installed. In PowerShell, pass the same absolute directory to both commands.
 
