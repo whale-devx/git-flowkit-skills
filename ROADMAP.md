@@ -104,7 +104,7 @@ A sixth fixture enters the `next` channel with both packages at `1.0.0` and a ma
 | Enter `next`, then version | 2.0.0-next.0 | 1.0.1-next.0 | `^2.0.0-next.0` |
 | Exit prerelease mode, then version | 2.0.0 | 1.0.1 | `^2.0.0` |
 
-Changesets 3.1.0 moved the consumed changeset into `.changeset/pre/` during the prerelease. After exit and versioning, both the archived changeset and `.changeset/pre.json` were absent and the subsequent status plan was empty. At both stages the fixture packs core and reader, installs both tarballs offline in a fresh consumer outside the workspace, and loads reader through Node. The versions reported by reader and its imported core match the table. Registry publication and dist-tags still require a separate rehearsal.
+Changesets 3.1.0 moved the consumed changeset into `.changeset/pre/` during the prerelease. After exit and versioning, both the archived changeset and `.changeset/pre.json` were absent and the subsequent status plan was empty. At both stages the fixture packs core and reader, installs both tarballs offline in a fresh consumer outside the workspace, and loads reader through Node. The versions reported by reader and its imported core match the table. The separate loopback rehearsal below checks npm publication and dist-tags with these fixture versions.
 
 Use a fresh temporary npm prefix with Node and Python installed. In PowerShell, pass the same absolute directory to both commands.
 
@@ -113,3 +113,27 @@ deps=$(mktemp -d)
 npm install --prefix "$deps" --ignore-scripts --no-audit --no-fund @changesets/cli@3.1.0
 python tools/compare_changesets.py "$deps"
 ```
+
+
+### Rehearse npm dist-tags and consumer installs locally
+
+The Windows trial published six synthetic package versions to a temporary Verdaccio 6.11.4 registry bound to the loopback interface with no upstream registry configured. It queried each package's dist-tags after each publication stage and installed `reader` by tag in a fresh consumer. The reader module reported the core version it actually loaded.
+
+| Stage | Install request | Installed reader | Loaded core |
+| --- | --- | --- | --- |
+| Initial release | `reader@latest` | 1.0.0 | 1.0.0 |
+| Prerelease | `reader@latest` | 1.0.0 | 1.0.0 |
+| Prerelease | `reader@next` | 1.0.1-next.0 | 2.0.0-next.0 |
+| Stable promotion | `reader@latest` | 1.0.1 | 2.0.0 |
+| Stable promotion | `reader@next` | 1.0.1-next.0 | 2.0.0 |
+
+After promotion the two `next` tags still pointed at the prerelease versions, but the prerelease reader's dependency range `^2.0.0-next.0` admitted the newer stable core. A dist-tag selected the requested reader, while its manifest determined which dependency versions npm could resolve.
+
+Install the optional registry into a disposable prefix and pass its path to the rehearsal:
+
+```sh
+npm install --prefix <temporary-prefix> --ignore-scripts --no-audit --no-fund verdaccio@6.11.4
+python tools/rehearse_npm_channels.py <temporary-prefix>
+```
+
+This exercises npm's explicit publication tags with fixture versions from the Changesets rehearsal. Public registry credentials, provenance and automated Changesets publication remain untested.
