@@ -174,3 +174,6 @@ These are adoption instructions and detection support, not implemented execution
 Do not install a second version owner for the same package. Prerelease continuation,
 maintenance branches, signing, provenance, registries, and rollback procedures belong
 to a reviewed native pipeline. Never fix a released artifact by moving its immutable tag.
+
+
+For a Changesets release engine with a root `package.json` workspace, run `doctor` to inspect `changesets_workspace.declared_package_manager` and `root_lockfiles`. A missing lockfile advisory leaves the configuration valid. Confirm which packages the native tool discovers before publication; an existing lockfile alone cannot verify the publish plan.

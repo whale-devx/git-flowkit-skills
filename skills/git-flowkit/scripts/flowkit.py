@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-from flowkit_core import (ASSETS, CONFIG_NAME, KINDS, FlowkitError, check_branch, detect_engines,
+from flowkit_core import (ASSETS, CONFIG_NAME, KINDS, FlowkitError, changesets_workspace_info, check_branch, detect_engines,
                           git, global_path, is_workspace, json_text, load_config, load_json, make_branch,
                           native_templates, read_text, render, repository, scaffold,
                           selected_engine, template_path)
@@ -121,6 +121,10 @@ def run(args: argparse.Namespace) -> int:
                   "dirty": bool(git(root, "status", "--porcelain").stdout), "release_engine": engine,
                   "engine_signals": found, "templates": templates,
                   "unverified": ["Provider branch protections and required checks", "Native engine runtime behavior"]}
+        if command == "doctor" and engine == "changesets":
+            workspace = changesets_workspace_info(root)
+            if workspace is not None:
+                result["changesets_workspace"] = workspace
     elif command == "branch":
         print(make_branch(root, args.type, args.description, args.ticket, config))
         return 0
