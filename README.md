@@ -1,12 +1,14 @@
 # Git FlowKit
 
-**AI Git workflows, Conventional Commits, and safe semantic releases. Your rules.**
-
-[English](README.md) · [ภาษาไทย](README.th.md) · [Configuration](skills/git-flowkit/references/configuration.md) · [Release setup](skills/git-flowkit/references/releases.md)
+**English** · [ภาษาไทย](README.th.md) · [简体中文](README.zh-CN.md)
 
 One portable Agent Skill for branch naming, commits, pull requests, merge messages,
 and release planning. Reuse your existing repository policies instead of replacing
 them with another agent's defaults.
+
+![A feature commit advances the example version preview from 1.4.2 to 1.5.0.](examples/version-preview.svg)
+
+[Configuration](skills/git-flowkit/references/configuration.md) · [Release setup](skills/git-flowkit/references/releases.md)
 
 > **Initial implementation — not a published stable release.** The offline helpers
 > are executable and tested. Remote release automation is opt-in. Cross-agent
