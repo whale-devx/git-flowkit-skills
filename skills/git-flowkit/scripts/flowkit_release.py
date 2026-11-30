@@ -131,7 +131,13 @@ def bootstrap_sha(root: Path, branch: str) -> str:
 
 def history(root: Path, since: str) -> list[dict[str, str]]:
     require_full_history(root)
-    base = git(root, "rev-parse", "--verify", "--end-of-options", since + "^{commit}").stdout.strip()
+    resolved = git(root, "-c", "core.warnAmbiguousRefs=true", "rev-parse", "--verify",
+                   "--end-of-options", since + "^{commit}")
+    if resolved.stderr.strip():
+        raise FlowkitError("Git reported a warning resolving the release base. "
+                           "Use a full commit ID or an explicit refs/heads/... or refs/tags/... name. "
+                           + resolved.stderr.strip())
+    base = resolved.stdout.strip()
     head = git(root, "rev-parse", "--verify", "HEAD").stdout.strip()
     if git(root, "merge-base", "--is-ancestor", base, head, check=False).returncode:
         raise FlowkitError("The release base is not an ancestor of HEAD")

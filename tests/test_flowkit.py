@@ -113,6 +113,24 @@ class RepositoryCase(unittest.TestCase):
             with self.subTest(message=message), self.assertRaises(core.FlowkitError):
                 release.parse_commit(message, self.config)
 
+    def test_release_preview_requires_unambiguous_base(self):
+        core.git(self.root, "branch", "baseline")
+        core.git(self.root, "commit", "--allow-empty", "-m", "feat!: remove old flag",
+                 "-m", "BREAKING CHANGE: Replace --out with --output.")
+        core.git(self.root, "tag", "baseline")
+        core.git(self.root, "commit", "--allow-empty", "-m", "fix: correct usage")
+        core.git(self.root, "config", "core.warnAmbiguousRefs", "false")
+        for ref in ("baseline", "baseline~0"):
+            with self.subTest(ref=ref):
+                result = self.cli("release-preview", "--current", "1.2.3", "--since", ref)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("refs/tags/", json.loads(result.stderr)["error"])
+        for ref, version in (("refs/heads/baseline", "2.0.0"), ("refs/tags/baseline", "1.2.4")):
+            result = self.cli("release-preview", "--current", "1.2.3", "--since", ref)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["next"], version)
+
     def test_multiline_breaking_notes_in_commit_file_and_git_history(self):
         migration = "Replace --out with --output.\n\n  Set the path explicitly.\n  Keep existing files."
         message = ("fix(cli): change the report option\n\n"
