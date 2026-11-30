@@ -1,5 +1,9 @@
 # Release integration
 
+When a branch and tag share a name, pass an explicit release boundary such as
+`--since refs/tags/v1.2.3`, `--since refs/heads/release-base`, or a full commit ID.
+Their histories may contain different migration notes and yield different version bumps.
+
 ## Authority and supported scope
 
 Git FlowKit does not replace release engines. A helper preview is explicitly advisory.
