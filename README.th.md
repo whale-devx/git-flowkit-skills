@@ -1,11 +1,13 @@
 # Git FlowKit
 
-**Skill สำหรับ Git Workflow, Conventional Commits และ Semantic Release ที่ใช้กฎของโปรเจกต์คุณ**
-
-[English](README.md) · [Configuration](skills/git-flowkit/references/configuration.md) · [Release setup](skills/git-flowkit/references/releases.md)
+[English](README.md) · **ภาษาไทย** · [简体中文](README.zh-CN.md)
 
 รวมการตั้งชื่อ Branch, ตรวจ Commit, สร้าง PR/Merge Message, ปรับแต่ง Templates และ
 วางแผนเวอร์ชันไว้ใน Agent Skill เดียว โดยไม่ผูกกับ API ของผู้ให้บริการ AI รายใด
+
+![ตัวอย่าง commit ที่เพิ่มฟีเจอร์ ทำให้เวอร์ชันที่แนะนำขยับจาก 1.4.2 เป็น 1.5.0](examples/version-preview.svg)
+
+[ตั้งค่าโปรเจกต์](skills/git-flowkit/references/configuration.md) · [ตั้งค่าการออกรุ่น](skills/git-flowkit/references/releases.md)
 
 > รุ่นเริ่มต้น ยังไม่ได้ประกาศ Stable Release การรองรับรูปแบบ Agent Skills ไม่ใช่
 > หลักฐานว่าทดสอบใช้งานจริงกับทุก Agent แล้ว ส่วน Release Automation ต้องเปิดใช้งานเอง
