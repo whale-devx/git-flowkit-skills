@@ -1,6 +1,7 @@
 {
   "version": 1,
   "source_language": "en",
+  "require_all_readme_locales": true,
   "navigation_labels": {
     "en": "English",
     "th": "ภาษาไทย",
