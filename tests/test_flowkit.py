@@ -45,6 +45,24 @@ class RepositoryCase(unittest.TestCase):
                               # Windows can drop empty Git config values in the inherited environment.
                               env=os.environ.copy(), capture_output=True, text=True, encoding="utf-8", timeout=30)
 
+    def test_doctor_reports_changesets_workspace_lockfile_evidence(self):
+        self.write(".changeset/config.json", "{}")
+        self.write("package.json", '{"private":true,"workspaces":["packages/*"],"packageManager":"npm@11.17.0"}')
+        def diagnosis():
+            result = self.cli("doctor")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)["changesets_workspace"]
+
+        self.assertEqual(diagnosis()["root_lockfiles"], [])
+        self.assertIn("no publish candidates", diagnosis()["advice"])
+        self.write("yarn.lock", "")
+        self.assertIn("advice", diagnosis())
+        self.write("package-lock.json", "{}")
+        self.assertEqual(diagnosis(), {"declared_package_manager": "npm@11.17.0",
+                                      "root_lockfiles": ["package-lock.json", "yarn.lock"]})
+        self.write("package.json", '{"private":true}')
+        self.assertNotIn("changesets_workspace", json.loads(self.cli("doctor").stdout))
+
     def test_defaults_validate(self):
         core.validate_schema(self.config, core.load_json(core.ASSETS / "config.schema.json"))
 

@@ -296,6 +296,26 @@ def detect_engines(root: Path) -> dict[str, list[str]]:
     return found
 
 
+def changesets_workspace_info(root: Path) -> dict | None:
+    """Report package-manager evidence for a package.json workspace."""
+    path = safe_path(root, "package.json")
+    if not path.is_file():
+        return None
+    package = load_json(path)
+    if not isinstance(package, dict) or "workspaces" not in package:
+        return None
+    manager = package.get("packageManager")
+    lockfiles = [name for name in ("package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
+                                   "pnpm-lock.yaml", "bun.lock", "bun.lockb")
+                 if (root / name).is_file()]
+    info = {"declared_package_manager": manager, "root_lockfiles": lockfiles}
+    npm_declared = isinstance(manager, str) and manager.split("@", 1)[0] == "npm"
+    if not lockfiles or (npm_declared and not {"package-lock.json", "npm-shrinkwrap.json"}.intersection(lockfiles)):
+        info["advice"] = ("Verify workspace discovery with the project's package manager before publication. "
+                          "In the npm Changesets 3.1.0 rehearsal, a missing npm lockfile yielded no publish candidates.")
+    return info
+
+
 def selected_engine(config: dict[str, Any], found: dict[str, list[str]]) -> str:
     requested = config["release"]["engine"]
     if requested != "auto":
