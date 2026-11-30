@@ -1,0 +1,30 @@
+[
+  {
+    "id": "init-preserves-config",
+    "type": "positive",
+    "input": "Preview init, then apply it twice with a maintainer edit between the two runs.",
+    "expected": "Preview leaves configuration absent. The second apply preserves the maintainer's scope requirement.",
+    "test": "test_flowkit.RepositoryCase.test_init_default_dry_run_and_no_overwrite"
+  },
+  {
+    "id": "incomplete-migration",
+    "type": "negative",
+    "input": "Render a squash or commit template that drops the second line of a supplied breaking-change footer.",
+    "expected": "Reject the incomplete draft before returning it.",
+    "test": "test_flowkit.RepositoryCase.test_custom_templates_preserve_supplied_migration_notes"
+  },
+  {
+    "id": "ambiguous-release-boundary",
+    "type": "edge",
+    "input": "Preview from a short name shared by a branch and a tag that point to different commits.",
+    "expected": "Reject the ambiguous name. Explicit branch and tag refs produce their respective major and patch previews.",
+    "test": "test_flowkit.RepositoryCase.test_release_preview_requires_unambiguous_base"
+  },
+  {
+    "id": "literal-template-data",
+    "type": "security",
+    "input": "Render a Thai summary containing a placeholder and shell-like text as field data.",
+    "expected": "Keep the inserted text literal and preserve its Unicode characters.",
+    "test": "test_flowkit.RepositoryCase.test_templates_are_inert_and_unicode_safe"
+  }
+]
