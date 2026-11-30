@@ -27,3 +27,5 @@ in installer documentation. Keep external actions SHA-pinned and review dependen
 
 Security issues follow [SECURITY.md](SECURITY.md), not public reproduction details.
 Contributions are under the existing MIT license; retain attribution when reusing code.
+
+The [offline scenario index](tests/cases.json) pairs each input and expected outcome with its owning Python unittest. Run the tests from the repository root with `python -m unittest discover -s tests -v`. The index covers helper behavior. Agent activation requires a separate host trial.
