@@ -12,6 +12,16 @@ Use reproducible setup reports, repeat use, policy errors and reported defects t
 prioritize changes. Keep telemetry opt-in. Distribution candidates include project
 documentation and community tutorials when maintainers approve publication.
 
+## Rehearse project-local rollback for a candidate
+
+From a full source checkout, pass the previous public commit and the proposed public commit to the installer rehearsal. Both must already be fetchable from the project repository. With no arguments the script runs its historical pair.
+
+```sh
+python tools/upgrade_smoke.py --revisions e580c903ae3fd238136385b4a77deeb0b17dcc3c 1c8c6d8273c543bc3c779f948751a47796613bcc
+```
+
+On Windows this pair exercised a change to the installed release helper. The installer restored all 19 tracked skill files and the original lock entry after rollback. The consuming project's branch policy, PR template and sibling skill retained their bytes. An untracked note inside the installer-managed directory disappeared during upgrade. Back up local edits before reinstalling, as described in the [recovery procedure](skills/git-flowkit/references/upgrading.md).
+
 ## Reproduce the native version comparison
 
 The [maintainer comparison](tools/compare_release.cjs) invokes the Python CLI

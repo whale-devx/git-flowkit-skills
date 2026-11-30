@@ -1,8 +1,10 @@
 """Rehearse a project-local Skills CLI upgrade and rollback against public Git revisions."""
+import argparse
 import io
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -37,7 +39,7 @@ def verify_copy(project, revision, env):
     return len(expected)
 
 
-def rehearse(temp):
+def rehearse(temp, previous, upgrade):
     project, home = temp / "project", temp / "home"
     project.mkdir()
     home.mkdir()
@@ -63,7 +65,7 @@ def rehearse(temp):
         path = project / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content.encode())
-    for phase, revision in (("baseline", PREVIOUS), ("upgrade", UPGRADE), ("rollback", PREVIOUS)):
+    for phase, revision in (("baseline", previous), ("upgrade", upgrade), ("rollback", previous)):
         if phase == "upgrade":
             (project / SKILL / "local-note.txt").write_bytes(b"Untracked note in the managed copy")
         url = f"https://github.com/{REMOTE}/tree/{revision}"
@@ -91,9 +93,17 @@ def rehearse(temp):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--revisions", nargs=2, metavar=("PREVIOUS", "UPGRADE"),
+                        default=(PREVIOUS, UPGRADE), help="Two full public commit IDs from this repository")
+    previous, upgrade = parser.parse_args().revisions
+    if not all(re.fullmatch(r"[0-9a-f]{40}", rev) for rev in (previous, upgrade)):
+        parser.error("Both revisions must be full lowercase 40-character Git commit IDs")
+    if previous == upgrade:
+        parser.error("Use distinct revisions to exercise an upgrade and rollback")
     try:
         with tempfile.TemporaryDirectory() as directory:
-            rehearse(Path(directory).resolve())
+            rehearse(Path(directory).resolve(), previous, upgrade)
     except subprocess.CalledProcessError as error:
         sys.exit(error.stderr or str(error))
     except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
