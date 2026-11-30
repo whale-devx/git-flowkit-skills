@@ -1,0 +1,36 @@
+name: README translations
+
+on:
+  pull_request:
+    paths:
+      - 'README*.md'
+      - 'i18n-manifest.json'
+      - '.gitattributes'
+      - '.github/workflows/readme-translations.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: project
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: whale-devx/github-markdown-studio-skills
+          ref: f98f1bbede4bab1dd573c284bf3bf2f04e1fe2e3
+          path: markdown-studio
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r markdown-studio/skills/github-markdown-studio/scripts/requirements.txt
+      - run: >-
+          python markdown-studio/skills/github-markdown-studio/scripts/audit.py
+          project README.md README.th.md README.zh-CN.md
+          --translations i18n-manifest.json --strict
