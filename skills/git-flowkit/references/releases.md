@@ -165,7 +165,7 @@ or stored by the offline helpers. See the [primary sources](sources.md).
 | Existing engine | Integration rule |
 | --- | --- |
 | semantic-release | Preserve branches, presets, parser options, releaseRules and plugins. Use its own documented dry run; even a dry run may access the network/verify permissions. |
-| Changesets | Preserve changeset files, fixed/linked groups and dependency bump policies. Use its native status/version workflow, not commit-only arithmetic. |
+| Changesets | Preserve changeset files, fixed/linked groups and dependency bump policies. Use native status/version for the release plan. During prerelease, preserve `.changeset/pre.json` and any archived changesets in `.changeset/pre/`. After exiting prerelease mode, inspect the stable plan and dependent package ranges before versioning. |
 | Python Semantic Release | Preserve pyproject configuration and package metadata; use the installed version's documented preview. |
 | release-plz | Preserve workspace configuration and Cargo dependencies; delegate package version propagation. |
 | GoReleaser / JReleaser | Establish which tool owns version assignment versus packaging/publishing. Do not infer that packaging computes SemVer. |
