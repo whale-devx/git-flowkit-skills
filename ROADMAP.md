@@ -70,7 +70,7 @@ Only the analyzer is needed for these fixtures. See the [plugin's configuration 
 
 ## Native Changesets workspace versioning
 
-The [workspace comparison](tools/compare_changesets.py) uses Changesets CLI 3.1.0 in three temporary npm workspaces. Each starts with `core@1.0.0` and `reader@1.0.0`, where the reader depends on `core@^1.0.0`. FlowKit's doctor selected Changesets in each workspace and its commit-only preview directed the caller to the native dependency graph.
+The [workspace comparison](tools/compare_changesets.py) uses Changesets CLI 3.1.0 in disposable npm workspaces. The three ungrouped cases start with `core@1.0.0` and `reader@1.0.0`, where the reader depends on `core@^1.0.0`. FlowKit's doctor selected Changesets in each workspace and its commit-only preview directed the caller to the native dependency graph.
 
 | Pending changeset | Native version plan | Reader's core range after versioning |
 | --- | --- | --- |
@@ -78,7 +78,14 @@ The [workspace comparison](tools/compare_changesets.py) uses Changesets CLI 3.1.
 | Core patch | `core@1.0.1` | `^1.0.0` |
 | Core major | `core@2.0.0` and `reader@1.0.1` | `^2.0.0` |
 
-For each nonempty plan the comparison runs `changeset version`, checks the written package manifests, commits the changes locally, and verifies an empty subsequent status. The fixture generates its npm lockfile offline. This records local planning and file changes on Windows with Node 24.19.0. Fixed groups, linked groups, prerelease channels and registry publication remain separate cases.
+For each nonempty plan the comparison runs `changeset version`, checks the written package manifests, commits the changes locally, and verifies an empty subsequent status. The fixture generates its npm lockfile offline. This records local planning and file changes on Windows with Node 24.19.0. Two additional fixtures start with `core@1.0.0` and `reader@1.2.0`. Both put a patch changeset on core alone and keep the same initial dependency range. The group setting changes which package manifests the native engine writes.
+
+| Group | Core after versioning | Reader after versioning | Reader’s core range |
+| --- | --- | --- | --- |
+| Fixed | 1.2.1 | 1.2.1 | `^1.2.1` |
+| Linked | 1.2.1 | 1.2.0 | `^1.0.0` |
+
+Both group fixtures also verify that no changesets remain pending after versioning. Prerelease channels and registry publication remain separate cases.
 
 Use a fresh temporary npm prefix with Node and Python installed. In PowerShell, pass the same absolute directory to both commands.
 

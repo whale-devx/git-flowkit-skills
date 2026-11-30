@@ -16,7 +16,7 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def compare(cli, name, bump, expected):
+def compare(cli, name, bump, expected, *, group=None, reader_version="1.0.0", expected_range="^1.0.0"):
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         def run(*args):
@@ -31,10 +31,13 @@ def compare(cli, name, bump, expected):
         for package in ("core", "reader"):
             manifest = {"name": package, "version": "1.0.0"}
             if package == "reader":
+                manifest["version"] = reader_version
                 manifest["dependencies"] = {"core": "^1.0.0"}
             write_json(root / "packages" / package / "package.json", manifest)
         write_json(root / ".changeset/config.json", {"changelog": False, "baseBranch": "main",
-                   "fixed": [], "linked": [], "access": "restricted", "updateInternalDependencies": "patch",
+                   "fixed": [["core", "reader"]] if group == "fixed" else [],
+                   "linked": [["core", "reader"]] if group == "linked" else [],
+                   "access": "restricted", "updateInternalDependencies": "patch",
                    "ignore": [], "commit": False})
         run(shutil.which("npm") or "npm", "install", "--package-lock-only", "--offline", "--ignore-scripts",
             "--no-audit", "--no-fund")
@@ -62,10 +65,11 @@ def compare(cli, name, bump, expected):
             run("node", str(cli), "version")
         manifests = {p: json.loads((root / "packages" / p / "package.json").read_bytes()) for p in ("core", "reader")}
         for package, manifest in manifests.items():
-            if manifest["version"] != expected.get(package, "1.0.0"):
+            initial_version = reader_version if package == "reader" else "1.0.0"
+            if manifest["version"] != expected.get(package, initial_version):
                 raise AssertionError(f"{name}: unexpected {package} version")
         dependency = manifests["reader"]["dependencies"]["core"]
-        if dependency != ("^2.0.0" if bump == "major" else "^1.0.0"):
+        if dependency != expected_range:
             raise AssertionError(f"{name}: unexpected reader dependency {dependency}")
         if releases:
             commit("chore: version workspace packages")
@@ -79,6 +83,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("deps", type=Path, help="Temporary npm prefix containing @changesets/cli")
     cli = parser.parse_args().deps.resolve() / "node_modules/@changesets/cli/bin.js"
-    for case in (("no changeset", None, {}), ("compatible core patch", "patch", {"core": "1.0.1"}),
-                 ("incompatible core major", "major", {"core": "2.0.0", "reader": "1.0.1"})):
-        print(json.dumps(compare(cli, *case)))
+    print(json.dumps(compare(cli, "no changeset", None, {})))
+    print(json.dumps(compare(cli, "compatible core patch", "patch", {"core": "1.0.1"})))
+    print(json.dumps(compare(cli, "incompatible core major", "major", {"core": "2.0.0", "reader": "1.0.1"},
+                             expected_range="^2.0.0")))
+    print(json.dumps(compare(cli, "fixed group core patch", "patch", {"core": "1.2.1", "reader": "1.2.1"},
+                             group="fixed", reader_version="1.2.0", expected_range="^1.2.1")))
+    print(json.dumps(compare(cli, "linked group core patch", "patch", {"core": "1.2.1"},
+                             group="linked", reader_version="1.2.0")))
