@@ -16,7 +16,42 @@ def write_json(path, data):
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def compare(cli, name, bump, expected, *, group=None, reader_version="1.0.0", expected_range="^1.0.0"):
+def compare_prerelease(cli, root, run, commit):
+    changeset = root / ".changeset/core.md"
+    state = root / ".changeset/pre.json"
+    native = ("node", str(cli))
+    run(*native, "pre", "enter", "next")
+    changeset.write_text("---\n'core': major\n---\n\nChange core.\n", encoding="utf-8")
+    stages = []
+    for stage, core, reader in (("next", "2.0.0-next.0", "1.0.1-next.0"),
+                                ("exit", "2.0.0", "1.0.1")):
+        if stage == "exit":
+            run(*native, "pre", "exit")
+        run(*native, "status", "--output", "status.json")
+        releases = json.loads((root / "status.json").read_bytes())["releases"]
+        planned = {item["name"]: item["newVersion"] for item in releases}
+        if planned != {"core": core, "reader": reader}:
+            raise AssertionError(f"{stage}: unexpected native plan {planned}")
+        run(*native, "version")
+        for package, version in planned.items():
+            manifest = json.loads((root / "packages" / package / "package.json").read_bytes())
+            if manifest["version"] != version:
+                raise AssertionError(f"{stage}: {package} did not receive {version}")
+            if package == "reader" and manifest["dependencies"]["core"] != "^" + core:
+                raise AssertionError(f"{stage}: reader dependency disagrees with the core version")
+        archived = changeset.parent / "pre" / changeset.name
+        if changeset.exists() or archived.exists() != (stage == "next") or state.exists() != (stage == "next"):
+            raise AssertionError(f"{stage}: unexpected prerelease state or pending changeset")
+        commit(f"chore: version {stage} workspace")
+        stages.append({"stage": stage, "releases": planned})
+    run(*native, "status", "--output", "after.json")
+    if json.loads((root / "after.json").read_bytes())["releases"]:
+        raise AssertionError("Release plan still pending after prerelease exit")
+    return {"case": "core major through next and exit", "stages": stages}
+
+
+def compare(cli, name, bump=None, expected=None, *, group=None, reader_version="1.0.0", expected_range="^1.0.0",
+            prerelease=False):
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         def run(*args):
@@ -54,6 +89,8 @@ def compare(cli, name, bump, expected, *, group=None, reader_version="1.0.0", ex
                                  capture_output=True, text=True, env={**os.environ, "GIT_FLOWKIT_NO_GLOBAL": "1"})
         if preview.returncode == 0 or "Monorepo previews require the native engine" not in preview.stderr:
             raise AssertionError("FlowKit did not direct this workspace to its native planner")
+        if prerelease:
+            return compare_prerelease(cli, root, run, commit)
         if bump:
             (root / ".changeset/core.md").write_text(f"---\n'core': {bump}\n---\n\nChange core.\n", encoding="utf-8")
         run("node", str(cli), "status", "--output", "status.json")
@@ -91,3 +128,4 @@ if __name__ == "__main__":
                              group="fixed", reader_version="1.2.0", expected_range="^1.2.1")))
     print(json.dumps(compare(cli, "linked group core patch", "patch", {"core": "1.2.1"},
                              group="linked", reader_version="1.2.0")))
+    print(json.dumps(compare(cli, "prerelease", prerelease=True)))

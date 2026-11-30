@@ -85,7 +85,16 @@ For each nonempty plan the comparison runs `changeset version`, checks the writt
 | Fixed | 1.2.1 | 1.2.1 | `^1.2.1` |
 | Linked | 1.2.1 | 1.2.0 | `^1.0.0` |
 
-Both group fixtures also verify that no changesets remain pending after versioning. Prerelease channels and registry publication remain separate cases.
+Both group fixtures also verify that no changesets remain pending after versioning.
+
+A sixth fixture enters the `next` channel with both packages at `1.0.0` and a major changeset for core. It compares the native status plan to both package manifests at each stage.
+
+| Local operation | Core | Reader | Reader's core range |
+| --- | --- | --- | --- |
+| Enter `next`, then version | 2.0.0-next.0 | 1.0.1-next.0 | `^2.0.0-next.0` |
+| Exit prerelease mode, then version | 2.0.0 | 1.0.1 | `^2.0.0` |
+
+Changesets 3.1.0 moved the consumed changeset into `.changeset/pre/` during the prerelease. After exit and versioning, both the archived changeset and `.changeset/pre.json` were absent and the subsequent status plan was empty. This fixture covers local file changes only. Registry publication and dist-tags still require a separate rehearsal.
 
 Use a fresh temporary npm prefix with Node and Python installed. In PowerShell, pass the same absolute directory to both commands.
 
