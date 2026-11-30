@@ -46,10 +46,28 @@ Templates ตามลำดับความสำคัญ, สร้าง C
 ทั้ง `check-commit` และ `release-preview` จะเก็บข้อความ `BREAKING CHANGE:`
 ครบทุกบรรทัดใน `breaking_notes` จนถึง footer ถัดไป เช่น `Refs #42`
 
+จากโฟลเดอร์ที่โคลน repo นี้ ใช้ Python 3.11 ขึ้นไปและ Git เพื่อลองคำสั่งต่อไปนี้
+
 ```bash
-python skills/git-flowkit/scripts/flowkit.py init
-python skills/git-flowkit/scripts/flowkit.py init --apply
-python skills/git-flowkit/scripts/flowkit.py validate
+python skills/git-flowkit/scripts/flowkit.py doctor
+python skills/git-flowkit/scripts/flowkit.py branch feat "Add team templates" --ticket DEV-42
+python skills/git-flowkit/scripts/flowkit.py check-commit --message "feat(templates): add team templates"
+python skills/git-flowkit/scripts/flowkit.py render pr --data examples/pr-data.json --template skills/git-flowkit/assets/templates/pr.md
+python skills/git-flowkit/scripts/flowkit.py release-preview --current 1.4.2 --commits examples/commits.json
+```
+
+ตัวอย่างนี้เสนอชื่อสาขา `feat/DEV-42-add-team-templates` และเวอร์ชันถัดไป `1.5.0` โดยไม่สร้างสาขาหรือออกรุ่น
+
+เมื่อต้องการตั้งค่าโปรเจกต์ ให้เรียก `python skills/git-flowkit/scripts/flowkit.py init` เพื่อตรวจรายการไฟล์ก่อน จากนั้นใช้ `init --apply` เพื่อสร้างไฟล์ และ `validate` เพื่อตรวจการตั้งค่า ตัวอย่างไฟล์ `.git-flowkit.json` มีดังนี้
+
+```json
+{
+  "version": 1,
+  "branch": { "pattern": "{type}/{ticket}{slug}" },
+  "commit": { "require_scope": true, "max_subject_length": 72 },
+  "templates": { "pr": ".git-flowkit/templates/pr.md" },
+  "release": { "engine": "auto", "pre1_breaking": "minor" }
+}
 ```
 
 `init` แสดง Preview ส่วน `--apply` สร้างเฉพาะไฟล์ที่ยังไม่มี จากนั้นเลือกไฟล์ Template
