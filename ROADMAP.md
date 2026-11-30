@@ -136,4 +136,10 @@ npm install --prefix <temporary-prefix> --ignore-scripts --no-audit --no-fund ve
 python tools/rehearse_npm_channels.py <temporary-prefix>
 ```
 
-This exercises npm's explicit publication tags with fixture versions from the Changesets rehearsal. Public registry credentials, provenance and automated Changesets publication remain untested.
+To exercise native Changesets publication, also install `@changesets/cli@3.1.0` into the temporary prefix and run:
+
+```sh
+python tools/rehearse_npm_channels.py <temporary-prefix> --changesets-prefix <temporary-prefix>
+```
+
+This mode initializes a disposable npm workspace and lockfile, publishes the initial versions, enters prerelease mode with a core major changeset, then exits to stable. Changesets runs its own version and publish commands; the rehearsal does not pass a tag to the publisher. All five consumer installs matched the table above, and the registry reported the expected tags for both packages. During development the workspace without its npm lockfile yielded no publish candidates on this setup. A restricted-access fixture with unscoped names was rejected; the working fixture uses public package access on the loopback registry. Public registry credentials, hosted CI publishing and provenance remain untested.
